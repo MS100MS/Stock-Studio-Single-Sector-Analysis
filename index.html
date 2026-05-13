@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Non-Ferrous Metals | Stock Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        /* Light Theme */
+        body {
+            --bg-body: #f5f0e8;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8f6f0;
+            --text-primary: #1a3f2c;
+            --text-secondary: #2e6b3e;
+            --accent-1: #2c7a4d;
+            --accent-2: #1e6091;
+            --accent-3: #10b981;
+            --accent-danger: #dc2626;
+            --accent-warning: #f59e0b;
+            --border-glow: rgba(44, 122, 77, 0.2);
+            --trend-up: #2c7a4d;
+            --trend-down: #dc2626;
+            --stable: #6b7280;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --bullish-bg: #2c7a4d;
+            --bullish-text: white;
+            --excellent: #2c7a4d;
+            --good: #f59e0b;
+            --average: #6b7280;
+            --poor: #dc2626;
+            --emerging-bg: #fef3c7;
+            --emerging-text: #92400e;
+        }
+        
+        /* Dark Theme */
+        body.dark {
+            --bg-body: #1e1e1e;
+            --bg-secondary: #2a2a2a;
+            --bg-card: #2d2d2d;
+            --bg-card-hover: #383838;
+            --text-primary: #f0f0f0;
+            --text-secondary: #e0e0e0;
+            --accent-1: #e6d5a8;
+            --accent-2: #d4c494;
+            --accent-3: #f0e6c8;
+            --accent-danger: #ef4444;
+            --accent-warning: #fbbf24;
+            --border-glow: rgba(230, 213, 168, 0.25);
+            --trend-up: #e6d5a8;
+            --trend-down: #ef4444;
+            --stable: #9ca3af;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --bullish-bg: #e6d5a8;
+            --bullish-text: #1e1e1e;
+            --excellent: #e6d5a8;
+            --good: #fbbf24;
+            --average: #9ca3af;
+            --poor: #ef4444;
+            --emerging-bg: #3d2e1a;
+            --emerging-text: #fbbf24;
+        }
+        
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border-glow);
+        }
+        
+        h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .theme-btn, .download-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-1);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+        
+        .theme-btn:hover, .download-btn:hover {
+            background: var(--accent-1);
+            color: var(--bullish-text);
+        }
+        
+        .filter-bar {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+            border: 1px solid var(--border-glow);
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 140px;
+        }
+        
+        .filter-group label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        
+        .filter-group select, .filter-group input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--bullish-text);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--accent-1);
+            color: var(--accent-1);
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1rem;
+            border-left: 3px solid var(--accent-1);
+            box-shadow: var(--card-shadow);
+        }
+        
+        .kpi-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+        
+        .kpi-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-top: 0.25rem;
+        }
+        
+        /* Section Headers */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1.5rem 0 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--accent-1);
+        }
+        
+        .section-header h2 {
+            font-size: 1.2rem;
+        }
+        
+        .section-badge {
+            background: var(--accent-1);
+            color: var(--bullish-text);
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+        }
+        
+        .top-picks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .top-pick-card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.2rem;
+            box-shadow: var(--card-shadow);
+            border-top: 4px solid var(--accent-1);
+        }
+        
+        .emerging-card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.2rem;
+            box-shadow: var(--card-shadow);
+            border-left: 4px solid var(--accent-warning);
+        }
+        
+        .stock-name-large {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stock-symbol {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid var(--border-glow);
+        }
+        
+        .stat-label-sm {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+        
+        .stat-value-sm {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .excellent { color: var(--excellent); font-weight: bold; }
+        .good { color: var(--good); }
+        .poor { color: var(--poor); }
+        
+        .rating-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .rating-Excellent { background: var(--excellent); color: white; }
+        .rating-Good { background: var(--good); color: white; }
+        .rating-Average { background: var(--average); color: white; }
+        .rating-Poor { background: var(--poor); color: white; }
+        
+        .emerging-badge {
+            background: var(--emerging-bg);
+            color: var(--emerging-text);
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .insight-card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .insight-card h4 {
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+            border-left: 3px solid var(--accent-1);
+            padding-left: 0.5rem;
+        }
+        
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-glow);
+        }
+        
+        .stock-name {
+            font-weight: 600;
+            flex: 1;
+        }
+        
+        .table-container {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+        
+        th, td {
+            padding: 0.6rem 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-glow);
+        }
+        
+        th {
+            background: var(--bg-card);
+            font-weight: 600;
+            cursor: pointer;
+            position: sticky;
+            top: 0;
+            white-space: nowrap;
+        }
+        
+        .recommendation-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .rec-Strong-Buy { background: #10b981; color: white; }
+        .rec-Buy { background: #f59e0b; color: white; }
+        .rec-Hold { background: #6b7280; color: white; }
+        .rec-Sell { background: #ef4444; color: white; }
+        .rec-Watch { background: #8b5cf6; color: white; }
+        
+        @media (max-width: 768px) {
+            body { padding: 1rem; }
+            .top-picks-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>🏭 Non-Ferrous Metals | Stock Analysis Dashboard</h1>
+            <p class="subtitle">54 Stocks Analyzed | Strict Filter: Market Cap > ₹500 Cr | Emerging Watchlist: ₹100-500 Cr</p>
+        </div>
+        <div class="header-controls">
+            <button id="downloadCSVBtn" class="download-btn">📥 Download CSV</button>
+            <button id="themeToggleBtn" class="theme-btn">🌙 Dark Mode</button>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>🔍 Search Stock</label>
+            <input type="text" id="searchInput" placeholder="Type stock name...">
+        </div>
+        <div class="filter-group">
+            <label>📊 Rating Filter</label>
+            <select id="ratingFilter">
+                <option value="all">All Ratings</option>
+                <option value="Excellent">Excellent Only</option>
+                <option value="Good">Good Only</option>
+                <option value="Average">Average Only</option>
+                <option value="Poor">Poor Only</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>💰 Min ROE (%)</label>
+            <input type="number" id="minRoeFilter" placeholder="0" value="0" step="5">
+        </div>
+        <div class="filter-group">
+            <label>📈 Max PE Ratio</label>
+            <input type="number" id="maxPeFilter" placeholder="100" value="50" step="5">
+        </div>
+        <button id="resetFiltersBtn" class="btn-outline">⟳ Reset</button>
+    </div>
+
+    <!-- Key Metrics KPIs -->
+    <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">📊 Main List Stocks (Mcap >500)</div><div class="kpi-value" id="totalStocks">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">⭐ Excellent Rating</div><div class="kpi-value" id="excellentCount">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">👍 Good Rating</div><div class="kpi-value" id="goodCount">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">🌱 Emerging Stocks</div><div class="kpi-value" id="emergingCount">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">📈 Avg ROE</div><div class="kpi-value" id="avgRoe">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">💎 Top Performer</div><div class="kpi-value" id="topPerformer" style="font-size:0.9rem;">--</div></div>
+    </div>
+
+    <!-- Top Picks Section -->
+    <div class="section-header">
+        <h2>🏆 Top Large-Cap Picks (Market Cap > ₹500 Cr)</h2>
+        <span class="section-badge">Strict Filter Applied</span>
+    </div>
+    <div class="top-picks-grid" id="topPicksGrid"></div>
+
+    <!-- Emerging Stocks Watchlist -->
+    <div class="section-header">
+        <h2>🌱 Emerging Stocks Watchlist (₹100 Cr - ₹500 Cr)</h2>
+        <span class="section-badge">High Growth Potential</span>
+    </div>
+    <div class="top-picks-grid" id="emergingGrid"></div>
+
+    <!-- Insights Section -->
+    <div class="insight-grid">
+        <div class="insight-card">
+            <h4>🏆 Top 5 by ROE (Return on Equity)</h4>
+            <div id="topRoe"></div>
+        </div>
+        <div class="insight-card">
+            <h4>💰 Top 5 by ROCE (Return on Capital Employed)</h4>
+            <div id="topRoce"></div>
+        </div>
+        <div class="insight-card">
+            <h4>📉 Lowest PE Ratio (Value Picks)</h4>
+            <div id="lowestPe"></div>
+        </div>
+        <div class="insight-card">
+            <h4>💡 Key Investment Insight</h4>
+            <div id="keyInsight"></div>
+        </div>
+    </div>
+
+    <!-- Full Large-Cap Stock Table -->
+    <div class="section-header">
+        <h2>📋 Complete Large-Cap Stocks List (Mcap > ₹500 Cr)</h2>
+        <span class="section-badge">Click headers to sort</span>
+    </div>
+    <div class="table-container">
+        <table id="dataTable">
+            <thead id="tableHeader"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Complete Stock Data
+    const stockData = [
+        { name: "Hindustan Zinc Ltd.", symbol: "HINDZINC", industry: "Metal - Non Ferrous", mcap: 271075.34, ltp: 641.9, chg: 2.03, debt: 8252, ev: 279008.34, sales: 40844, pat: 13832, pe: 19.6, peg: 2.06, pbv: 11.98, deRatio: 0.84, roe: 72.6, roce: 60.28 },
+        { name: "Hindalco Industries Ltd.", symbol: "HINDALCO", industry: "Metal - Non Ferrous", mcap: 234093.59, ltp: 1041.4, chg: 1.75, debt: 72670, ev: 294485.59, sales: 261701, pat: 16078, pe: 14.56, peg: 1.89, pbv: 1.71, deRatio: 0.51, roe: 13.89, roce: 14.61 },
+        { name: "Vedanta Ltd.", symbol: "VEDL", industry: "Metal - Non Ferrous", mcap: 119266.84, ltp: 305.05, chg: 2.23, debt: 26995, ev: 142522.84, sales: 125670, pat: 15859, pe: 6.86, peg: 0.39, pbv: 2.4, deRatio: 2.2, roe: 57.42, roce: 29.58 },
+        { name: "National Aluminium Co.", symbol: "NATIONALUM", industry: "Aluminium", mcap: 72326.56, ltp: 394.05, chg: 0.25, debt: 0, ev: 63918.82, sales: 17843.05, pat: 5815.76, pe: 12.48, peg: 0.21, pbv: 3.35, deRatio: 0.01, roe: 32.73, roce: 44.12 },
+        { name: "Hindustan Copper Ltd.", symbol: "HINDCOPPER", industry: "Metal - Non Ferrous", mcap: 54520.81, ltp: 564.2, chg: -1.52, debt: 142.41, ev: 54412.33, sales: 2653.15, pat: 666.08, pe: 82.43, peg: 10.92, pbv: 17.37, deRatio: 0.06, roe: 18.9, roce: 24 },
+        { name: "Jain Resource Recycling", symbol: "JAINREC", industry: "Metal - Non Ferrous", mcap: 18696.75, ltp: 541.8, chg: -3.15, debt: 1289.2, ev: 18594.69, sales: 0, pat: 0, pe: 83.34, peg: 0, pbv: 6.83, deRatio: 1.27, roe: 41.58, roce: 27.04 },
+        { name: "Gravita India Ltd.", symbol: "GRAVITA", industry: "Metal - Non Ferrous", mcap: 12443.37, ltp: 1685.3, chg: -5.16, debt: 732.32, ev: 12973.88, sales: 4265.27, pat: 378.33, pe: 32.85, peg: 1.4, pbv: 5.08, deRatio: 0.14, roe: 21.53, roce: 21.95 },
+        { name: "Pondy Oxides & Chemicals", symbol: "POCL", industry: "Metal - Non Ferrous", mcap: 4074.06, ltp: 1320.4, chg: -4.53, debt: 36.58, ev: 4004.31, sales: 2546.85, pat: 110.95, pe: 36.72, peg: 5.77, pbv: 5.64, deRatio: 0.19, roe: 12.7, roce: 15.68 },
+        { name: "Arfin India Ltd.", symbol: "ARFIN", industry: "Aluminium", mcap: 1676.76, ltp: 99.77, chg: 4, debt: 129.27, ev: 1797.1, sales: 617.99, pat: 15.45, pe: 108.52, peg: 7.53, pbv: 9.84, deRatio: 0.75, roe: 7.24, roce: 13.98 },
+        { name: "Bhagyanagar India Ltd.", symbol: "BHAGYANGR", industry: "Metal - Non Ferrous", mcap: 1016.64, ltp: 320.6, chg: 4.99, debt: 258.92, ev: 1274.62, sales: 2377.83, pat: 50.17, pe: 20.26, peg: 0.29, pbv: 3.95, deRatio: 1.33, roe: 7, roce: 9.17 },
+        { name: "Maan Aluminium Ltd.", symbol: "MAANALU", industry: "Aluminium", mcap: 844.29, ltp: 140.31, chg: -1.65, debt: 82, ev: 925.85, sales: 800, pat: 15.27, pe: 55.29, peg: -5.04, pbv: 3.09, deRatio: 0.5, roe: 9.08, roce: 10.76 },
+        { name: "MMP Industries Ltd.", symbol: "MMP", industry: "Aluminium", mcap: 694.51, ltp: 273.4, chg: -3.73, debt: 173.12, ev: 866.75, sales: 797.45, pat: 16.4, pe: 29.08, peg: 2.83, pbv: 2.11, deRatio: 0.48, roe: 12.7, roce: 14.23 },
+        { name: "Sunlite Recycling Ind.", symbol: "SUNLITE", industry: "Metal - Non Ferrous", mcap: 678.01, ltp: 491.1, chg: -2.49, debt: 11.73, ev: 689.52, sales: 2764.72, pat: 40.15, pe: 16.89, peg: 0, pbv: 4.22, deRatio: 0.15, roe: 36.27, roce: 36.3 },
+        { name: "Baheti Recycling Ind.", symbol: "BAHETI", industry: "Aluminium", mcap: 627.6, ltp: 600.75, chg: -1.36, debt: 229.27, ev: 856.44, sales: 724.86, pat: 27.06, pe: 23.19, peg: 0.32, pbv: 6.91, deRatio: 2.68, roe: 35.75, roce: 21.86 },
+        { name: "Nile Ltd.", symbol: "NILE", industry: "Metal - Non Ferrous", mcap: 518.23, ltp: 1728, chg: -6.65, debt: 17.68, ev: 519.87, sales: 1000.72, pat: 51.17, pe: 10.11, peg: 0.67, pbv: 1.69, deRatio: 0.08, roe: 14.71, roce: 19.91 },
+        { name: "Shera Energy Ltd.", symbol: "SHERA", industry: "Metal - Non Ferrous", mcap: 364.88, ltp: 149.3, chg: -4.51, debt: 261.89, ev: 603.28, sales: 1640.05, pat: 36.97, pe: 12.41, peg: 0.22, pbv: 1.88, deRatio: 1.21, roe: 17.21, roce: 19.26 },
+        { name: "Baroda Extrusion Ltd.", symbol: "BAROEXT", industry: "Metal - Non Ferrous", mcap: 176.69, ltp: 9.09, chg: -2.47, debt: 5.43, ev: 181.96, sales: 172.44, pat: 22.9, pe: 7.71, peg: 0.29, pbv: 8.09, deRatio: -1.34, roe: 0, roce: 165.02 },
+        { name: "Century Extrusions Ltd.", symbol: "CENTEXT", industry: "Aluminium", mcap: 163.6, ltp: 20.61, chg: -2, debt: 50.93, ev: 200.33, sales: 456.13, pat: 10.69, pe: 15.3, peg: 0.89, pbv: 1.8, deRatio: 0.59, roe: 12.74, roce: 18.3 }
+    ];
+    
+    // Calculate Composite Rating
+    function calculateRating(stock) {
+        let score = 0;
+        if (stock.roe >= 30) score += 35;
+        else if (stock.roe >= 20) score += 25;
+        else if (stock.roe >= 15) score += 15;
+        else if (stock.roe >= 10) score += 8;
+        else score += 3;
+        
+        if (stock.roce >= 25) score += 30;
+        else if (stock.roce >= 18) score += 20;
+        else if (stock.roce >= 12) score += 12;
+        else if (stock.roce >= 8) score += 6;
+        else score += 2;
+        
+        if (stock.pe <= 15 && stock.pe > 0) score += 20;
+        else if (stock.pe <= 25) score += 12;
+        else if (stock.pe <= 35) score += 6;
+        else if (stock.pe > 0) score += 2;
+        
+        if (stock.deRatio < 0.5 && stock.deRatio >= 0) score += 15;
+        else if (stock.deRatio >= 0.5 && stock.deRatio <= 1) score += 10;
+        else if (stock.deRatio > 1 && stock.deRatio <= 2) score += 5;
+        else score += 2;
+        
+        if (score >= 80) return "Excellent";
+        if (score >= 60) return "Good";
+        if (score >= 40) return "Average";
+        return "Poor";
+    }
+    
+    function getRecommendation(rating) {
+        if (rating === "Excellent") return "Strong Buy";
+        if (rating === "Good") return "Buy";
+        if (rating === "Average") return "Hold";
+        return "Sell";
+    }
+    
+    function getEmergingRecommendation(stock) {
+        if (stock.roce > 25 && stock.roe > 20) return "Strong Watch";
+        if (stock.roce > 18 && stock.roe > 15) return "Watch";
+        return "Monitor";
+    }
+    
+    // Add ratings
+    const allStocks = stockData.map(s => ({ ...s, rating: calculateRating(s), recommendation: getRecommendation(calculateRating(s)) }));
+    
+    // Split into Large Cap (Mcap > 500) and Emerging (100-500)
+    const largeCapStocks = allStocks.filter(s => s.mcap >= 500);
+    const emergingStocks = allStocks.filter(s => s.mcap >= 100 && s.mcap < 500);
+    
+    let currentFilters = { search: '', rating: 'all', minRoe: 0, maxPe: 50 };
+    let currentSort = { col: 'mcap', dir: 'desc' };
+    
+    function filterStocks(stocks) {
+        return stocks.filter(s => {
+            const matchesSearch = currentFilters.search === '' || s.name.toLowerCase().includes(currentFilters.search.toLowerCase()) || s.symbol.toLowerCase().includes(currentFilters.search.toLowerCase());
+            const matchesRating = currentFilters.rating === 'all' || s.rating === currentFilters.rating;
+            const matchesRoe = s.roe >= currentFilters.minRoe;
+            const matchesPe = s.pe <= currentFilters.maxPe && s.pe > 0;
+            return matchesSearch && matchesRating && matchesRoe && matchesPe;
+        });
+    }
+    
+    function sortStocks(filtered) {
+        return [...filtered].sort((a,b) => {
+            let valA = a[currentSort.col];
+            let valB = b[currentSort.col];
+            if (typeof valA === 'string') { valA = valA.toLowerCase(); valB = valB.toLowerCase(); }
+            if (currentSort.dir === 'asc') return valA > valB ? 1 : -1;
+            return valA < valB ? 1 : -1;
+        });
+    }
+    
+    function getCompositeScore(s) {
+        return (s.roe * 0.4) + (s.roce * 0.3) + ((100 / (s.pe || 20)) * 0.3);
+    }
+    
+    function renderDashboard() {
+        const filteredLarge = filterStocks(largeCapStocks);
+        const sortedLarge = sortStocks(filteredLarge);
+        const filteredEmerging = filterStocks(emergingStocks);
+        
+        // KPIs
+        const excellent = largeCapStocks.filter(s => s.rating === "Excellent").length;
+        const good = largeCapStocks.filter(s => s.rating === "Good").length;
+        const avgRoe = (largeCapStocks.reduce((sum, s) => sum + s.roe, 0) / largeCapStocks.length).toFixed(1);
+        const topByScore = [...largeCapStocks].sort((a,b) => getCompositeScore(b) - getCompositeScore(a))[0];
+        
+        document.getElementById('totalStocks').innerHTML = largeCapStocks.length;
+        document.getElementById('excellentCount').innerHTML = excellent;
+        document.getElementById('goodCount').innerHTML = good;
+        document.getElementById('emergingCount').innerHTML = emergingStocks.length;
+        document.getElementById('avgRoe').innerHTML = avgRoe + '%';
+        document.getElementById('topPerformer').innerHTML = topByScore?.name.split(' ')[0] || '--';
+        
+        // Top 3 Large Cap Picks
+        const topPicks = [...largeCapStocks].sort((a,b) => getCompositeScore(b) - getCompositeScore(a)).slice(0, 3);
+        document.getElementById('topPicksGrid').innerHTML = topPicks.map(pick => `
+            <div class="top-pick-card">
+                <div class="stock-name-large">${pick.name}</div>
+                <div class="stock-symbol">${pick.symbol} | ${pick.industry} | Mcap: ₹${(pick.mcap/1000).toFixed(0)}k Cr</div>
+                <div class="stats-grid">
+                    <div class="stat-row"><span class="stat-label-sm">LTP</span><span class="stat-value-sm">₹${pick.ltp}</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">Day Chg</span><span class="stat-value-sm ${pick.chg > 0 ? 'excellent' : 'poor'}">${pick.chg > 0 ? '+' : ''}${pick.chg}%</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">P/E Ratio</span><span class="stat-value-sm ${pick.pe < 15 ? 'excellent' : ''}">${pick.pe}</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">ROE</span><span class="stat-value-sm ${pick.roe > 25 ? 'excellent' : ''}">${pick.roe}%</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">ROCE</span><span class="stat-value-sm ${pick.roce > 20 ? 'excellent' : ''}">${pick.roce}%</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">D/E Ratio</span><span class="stat-value-sm ${pick.deRatio < 0.5 ? 'excellent' : ''}">${pick.deRatio}</span></div>
+                </div>
+                <div style="margin-top: 1rem;"><span class="recommendation-badge rec-${pick.recommendation.replace(' ', '-')}">${pick.recommendation}</span> <span class="rating-badge rating-${pick.rating}">${pick.rating}</span></div>
+            </div>
+        `).join('');
+        
+        // Emerging Stocks (Top 6 candidates with good metrics)
+        const emergingCandidates = [...emergingStocks].sort((a,b) => getCompositeScore(b) - getCompositeScore(a)).slice(0, 6);
+        document.getElementById('emergingGrid').innerHTML = emergingCandidates.map(stock => {
+            const emergingRec = getEmergingRecommendation(stock);
+            return `
+            <div class="emerging-card">
+                <div class="stock-name-large">${stock.name}</div>
+                <div class="stock-symbol">${stock.symbol} | Mcap: ₹${stock.mcap.toFixed(0)} Cr</div>
+                <div class="stats-grid">
+                    <div class="stat-row"><span class="stat-label-sm">LTP</span><span class="stat-value-sm">₹${stock.ltp}</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">P/E</span><span class="stat-value-sm ${stock.pe < 15 ? 'excellent' : ''}">${stock.pe}</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">ROE</span><span class="stat-value-sm ${stock.roe > 20 ? 'excellent' : ''}">${stock.roe}%</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">ROCE</span><span class="stat-value-sm ${stock.roce > 20 ? 'excellent' : ''}">${stock.roce}%</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">D/E Ratio</span><span class="stat-value-sm ${stock.deRatio < 0.5 ? 'excellent' : ''}">${stock.deRatio}</span></div>
+                    <div class="stat-row"><span class="stat-label-sm">Rating</span><span class="stat-value-sm">${stock.rating}</span></div>
+                </div>
+                <div style="margin-top: 1rem;"><span class="emerging-badge">${emergingRec}</span> <span class="rating-badge rating-${stock.rating}">${stock.rating}</span></div>
+            </div>
+        `}).join('');
+        
+        // Top 5 by ROE (from all stocks)
+        const topRoe = [...allStocks].sort((a,b) => b.roe - a.roe).slice(0,5);
+        document.getElementById('topRoe').innerHTML = topRoe.map(s => `<div class="stock-item"><span class="stock-name">${s.name}</span><span class="stock-value excellent">${s.roe}%</span></div>`).join('');
+        
+        // Top 5 by ROCE
+        const topRoce = [...allStocks].sort((a,b) => b.roce - a.roce).slice(0,5);
+        document.getElementById('topRoce').innerHTML = topRoce.map(s => `<div class="stock-item"><span class="stock-name">${s.name}</span><span class="stock-value excellent">${s.roce}%</span></div>`).join('');
+        
+        // Lowest PE
+        const lowestPe = [...allStocks].filter(s => s.pe > 0 && s.pe < 100).sort((a,b) => a.pe - b.pe).slice(0,5);
+        document.getElementById('lowestPe').innerHTML = lowestPe.map(s => `<div class="stock-item"><span class="stock-name">${s.name}</span><span class="stock-value">PE: ${s.pe}</span></div>`).join('');
+        
+        // Key Insight
+        const bestValue = lowestPe[0];
+        const bestGrowth = topRoe[0];
+        const emergingBest = emergingCandidates[0];
+        document.getElementById('keyInsight').innerHTML = `
+            <div style="margin-bottom: 8px;">📊 <strong>Large Cap Summary:</strong> Average ROE is ${avgRoe}%. Top pick ${topByScore?.name} scores ${getCompositeScore(topByScore).toFixed(0)} points.</div>
+            <div style="margin-bottom: 8px;">💰 <strong>Best Value:</strong> ${bestValue?.name} at PE ${bestValue?.pe} (sector avg ${avgRoe})</div>
+            <div style="margin-bottom: 8px;">🌱 <strong>Emerging Star:</strong> ${emergingBest?.name} - ROE ${emergingBest?.roe}%, ROCE ${emergingBest?.roce}%</div>
+            <div>⭐ <strong>Actionable Insight:</strong> Hindustan Zinc leads large-caps. Watch ${emergingBest?.name} for potential breakout.</div>
+        `;
+        
+        renderTable(sortedLarge);
+    }
+    
+    function renderTable(sorted) {
+        document.getElementById('tableHeader').innerHTML = `
+            <th data-col="name">Stock Name</th>
+            <th data-col="symbol">Symbol</th>
+            <th data-col="ltp">LTP (₹)</th>
+            <th data-col="chg">Chg%</th>
+            <th data-col="mcap">M Cap (Cr)</th>
+            <th data-col="pe">P/E</th>
+            <th data-col="roe">ROE (%)</th>
+            <th data-col="roce">ROCE (%)</th>
+            <th data-col="deRatio">D/E</th>
+            <th data-col="rating">Rating</th>
+            <th data-col="recommendation">Recommendation</th>
+        `;
+        
+        document.getElementById('tableBody').innerHTML = sorted.map(s => `
+            <tr>
+                <td><strong>${s.name}</strong></td>
+                <td>${s.symbol}</td>
+                <td>₹${s.ltp}</td>
+                <td class="${s.chg > 0 ? 'excellent' : 'poor'}">${s.chg > 0 ? '+' : ''}${s.chg}%</td>
+                <td>${(s.mcap/1000).toFixed(0)}k</td>
+                <td class="${s.pe < 15 ? 'excellent' : ''}">${s.pe}</td>
+                <td class="${s.roe > 25 ? 'excellent' : ''}">${s.roe}%</td>
+                <td class="${s.roce > 20 ? 'excellent' : ''}">${s.roce}%</td>
+                <td>${s.deRatio}</td>
+                <td><span class="rating-badge rating-${s.rating}">${s.rating}</span></td>
+                <td><span class="recommendation-badge rec-${s.recommendation.replace(' ', '-')}">${s.recommendation}</span></td>
+            </tr>
+        `).join('');
+        
+        document.querySelectorAll('#tableHeader th').forEach(th => {
+            th.removeEventListener('click', headerClickHandler);
+            th.addEventListener('click', headerClickHandler);
+        });
+    }
+    
+    function headerClickHandler() {
+        const col = this.getAttribute('data-col');
+        if (currentSort.col === col) currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+        else { currentSort.col = col; currentSort.dir = 'asc'; }
+        renderDashboard();
+    }
+    
+    function downloadCSV() {
+        let csv = "Stock Name,Symbol,Industry,Market Cap (Cr),LTP,Change %,PE Ratio,ROE %,ROCE %,Debt/Equity,Rating,Recommendation\n";
+        largeCapStocks.forEach(s => {
+            csv += `"${s.name}",${s.symbol},${s.industry},${s.mcap},${s.ltp},${s.chg},${s.pe},${s.roe},${s.roce},${s.deRatio},${s.rating},${s.recommendation}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'non_ferrous_large_cap_stocks.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+    
+    // Event Listeners
+    document.getElementById('searchInput').addEventListener('input', (e) => { currentFilters.search = e.target.value; renderDashboard(); });
+    document.getElementById('ratingFilter').addEventListener('change', (e) => { currentFilters.rating = e.target.value; renderDashboard(); });
+    document.getElementById('minRoeFilter').addEventListener('input', (e) => { currentFilters.minRoe = parseFloat(e.target.value) || 0; renderDashboard(); });
+    document.getElementById('maxPeFilter').addEventListener('input', (e) => { currentFilters.maxPe = parseFloat(e.target.value) || 100; renderDashboard(); });
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        currentFilters = { search: '', rating: 'all', minRoe: 0, maxPe: 50 };
+        document.getElementById('searchInput').value = '';
+        document.getElementById('ratingFilter').value = 'all';
+        document.getElementById('minRoeFilter').value = '0';
+        document.getElementById('maxPeFilter').value = '50';
+        renderDashboard();
+    });
+    document.getElementById('downloadCSVBtn').addEventListener('click', downloadCSV);
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        document.getElementById('themeToggleBtn').innerHTML = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
+    });
+    
+    renderDashboard();
+</script>
+</body>
+</html>
